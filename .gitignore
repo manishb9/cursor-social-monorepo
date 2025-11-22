@@ -1,43 +1,34 @@
 # Node
 node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+pnpm-lock.yaml
 
-# Turborepo cache
+
+# Turborepo / Next
 .turbo/
+.next/
 dist/
 build/
 out/
 
-# Logs
-logs
-*.log
-*.log.*
-*.pid
-*.seed
-*.pid.lock
 
-# Editor folders
-# Editor settings (VS Code + Cursor)
+# Python
+venv/
+.venv/
+services/ml/venv/
+__pycache__/
+*.py[cod]
+*.pyc
+
+
+# Editor
 .vscode/
-cursor.json
-.cursor/
 .idea/
+.cursor/
 
-# Environment
+
+# Env
 .env
-.env.*
-!.env.example
+
 
 # OS
 .DS_Store
-Thumbs.db
-
-# Typescript
-*.tsbuildinfo
-
-# Next.js (if used inside apps/web)
-.next/
-.vercel/
