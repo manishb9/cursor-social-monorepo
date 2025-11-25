@@ -1,57 +1,67 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs'; // <-- This is the crucial library
 import type { LoginResponse } from '@repo/types';
 
+// Initialize DB and Fastify
 const fastify = Fastify({ logger: true });
+const prisma = new PrismaClient();
 
-// 1. Register CORS: Allow Frontend (port 3000) to talk to Backend (port 4000)
 fastify.register(cors, {
   origin: ["http://localhost:3000"], 
   methods: ["GET", "POST"]
 });
 
-// 2. Define what the Request Body looks like
 interface LoginRequest {
   Body: {
-    loginId: string;
+    loginId: string; // Corresponds to user.email
     password: string;
   }
 }
 
-// 3. The Login Route
 fastify.post<LoginRequest>('/login', async (request, reply) => {
   const { loginId, password } = request.body;
 
-  fastify.log.info(`Login attempt received for user: ${loginId}`);
+  fastify.log.info(`Login attempt for: ${loginId}`);
 
-  // --- HARDCODED VALIDATION (Step 2 Requirement) ---
-  // We check against these specific credentials
-  const VALID_USER = "admin";
-  const VALID_PASS = "password123";
+  // 1. Find user in PostgreSQL
+  const user = await prisma.user.findUnique({
+    where: { email: loginId }
+  });
 
-  if (loginId === VALID_USER && password === VALID_PASS) {
-    // SUCCESS
-    const response: LoginResponse = {
-      token: "mock-jwt-token-xyz-123", 
-      user: {
-        id: "user_001",
-        email: loginId,
-        name: "Admin User"
-      }
-    };
-    return reply.send(response);
-  } else {
-    // FAILURE
-    // We return a 401 Unauthorized status
+  // 2. If user doesn't exist -> Fail
+  if (!user) {
+    // Note: Best practice is to return a generic message to prevent user enumeration
     return reply.status(401).send({ 
       error: "Invalid credentials",
       message: "Incorrect Login ID or Password" 
     });
   }
+
+  // 3. Verify Password (Compare input vs Database Hash) <-- **THE KEY LOGIC**
+  const isMatch = await bcrypt.compare(password, user.password);
+
+  if (!isMatch) {
+    return reply.status(401).send({ 
+      error: "Invalid credentials",
+      message: "Incorrect Login ID or Password" // Generic failure message
+    });
+  }
+
+  // 4. Success!
+  const response: LoginResponse = {
+    token: "real-jwt-token-placeholder", 
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name || "User"
+    }
+  };
+  return reply.send(response);
 });
 
-// Health check route
-fastify.get('/', async () => { return { status: "API is online" }; });
+fastify.get('/', async () => { return { status: "API is running" }; });
 
 const start = async () => {
   try {
